@@ -10,6 +10,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from detection import Detection
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_SCENE = BASE_DIR / "resources/img/extractedImages/Waldo_4.png"
@@ -124,6 +126,15 @@ def find_candidates(image, step=4, top_k=15):
         if len(selected) >= top_k:
             break
     return selected
+
+
+def detect(scene):
+    """Return the color detector's single best guess, or None if it finds none."""
+    results = find_candidates(scene)
+    if not results:
+        return None
+    score, x, y, w, h = results[0]
+    return Detection("color", (x, y, w, h), float(score))
 
 
 def main():

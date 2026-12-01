@@ -5,6 +5,8 @@ from pathlib import Path
 
 import cv2
 
+from detection import Detection
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_SCENE = BASE_DIR / "resources/img/extractedImages/Waldo_4.png"
@@ -49,6 +51,22 @@ def find_heads(scene, template, top_k=15, min_x=670):
         if len(selected) >= top_k:
             break
     return selected
+
+
+def detect(scene):
+    """Return the head template detector's best guess, or None if it finds none.
+
+    Uses min_x=0 so arbitrary images are not cropped (the 670 default is
+    specific to one book page's sidebar).
+    """
+    template = cv2.imread(str(DEFAULT_TEMPLATE))
+    if template is None:
+        raise FileNotFoundError(f"Could not read head template: {DEFAULT_TEMPLATE}")
+    results = find_heads(scene, template, min_x=0)
+    if not results:
+        return None
+    score, x, y, w, h = results[0]
+    return Detection("head", (x, y, w, h), float(score))
 
 
 def main():

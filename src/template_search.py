@@ -10,6 +10,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from detection import Detection
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_SCENE = BASE_DIR / "resources/img/extractedImages/Waldo_4.png"
@@ -63,6 +65,18 @@ def candidates(scene, template, top_k=12):
         if len(selected) >= top_k:
             break
     return selected
+
+
+def detect(scene):
+    """Return the full-body template detector's best guess, or None if none."""
+    template = cv2.imread(str(DEFAULT_TEMPLATE), cv2.IMREAD_UNCHANGED)
+    if template is None:
+        raise FileNotFoundError(f"Could not read full-body template: {DEFAULT_TEMPLATE}")
+    results = candidates(scene, template)
+    if not results:
+        return None
+    score, x, y, w, h = results[0]
+    return Detection("fullbody", (x, y, w, h), float(score))
 
 
 def main():
