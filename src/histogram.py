@@ -10,6 +10,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from detection import Detection
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_TEMPLATE = BASE_DIR / "resources/img/templates/CroppedTemplate.png"
@@ -86,6 +88,18 @@ def find_candidates(scene, template, step=12, top_k=10):
             break
 
     return selected
+
+
+def detect(scene):
+    """Return the histogram detector's best guess, or None if it finds none."""
+    template = cv2.imread(str(DEFAULT_TEMPLATE))
+    if template is None:
+        raise FileNotFoundError(f"Could not read histogram template: {DEFAULT_TEMPLATE}")
+    results = find_candidates(scene, template)
+    if not results:
+        return None
+    score, x, y, w, h = results[0]
+    return Detection("histogram", (x, y, w, h), float(score))
 
 
 def main():
