@@ -7,8 +7,12 @@ class ColorSpaceIsolation():
 
     def getHSVPositions(self, image):
         """Return (x, y, w, h) boxes where Waldo might be."""
-        _, possible_locations = self._filter_mask(image, self._waldos_mask(image))
+        _, possible_locations = self.getMaskAndPositions(image)
         return possible_locations
+
+    def getMaskAndPositions(self, image):
+        """Return (filtered_mask, boxes) so callers can reuse the colour reveal."""
+        return self._filter_mask(image, self._waldos_mask(image))
     
     def _waldos_mask(self, image):
         hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
