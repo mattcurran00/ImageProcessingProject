@@ -11,6 +11,12 @@ from typing import Tuple
 import cv2
 import numpy as np
 
+from detection import Detection
+import waldo_candidates
+import histogram
+import template_search
+import head_search
+
 
 RESOURCES_DIR = Path(__file__).resolve().parent.parent / "resources"
 
@@ -177,4 +183,71 @@ def render_result(scene: np.ndarray, detections) -> np.ndarray:
     right = np.zeros((canvas_h, strip.shape[1], 3), dtype=np.uint8)
     right[:strip.shape[0]] = strip
     return np.hstack([left, right])
+
+
+# --- Driver ------------------------------------------------------------------
+
+DETECTORS = [
+    ("color", waldo_candidates),
+    ("histogram", histogram),
+    ("fullbody", template_search),
+    ("head", head_search),
+]
+
+
+def run(name: str, output: Path = None):
+    """Run every detector on the named image and render their top picks.
+
+    Resolves ``name`` under ``resources/``, downscales for speed, runs each
+    ``detect`` adapter on the downscaled scene, maps boxes back to original
+    pixels, and renders the composite — saved to ``output`` or shown in a
+    window. Returns the detections dict keyed by method.
+    """
+    path = resolve_image(name)
+    scene = cv2.imread(str(path))
+    if scene is None:
+        raise FileNotFoundError(f"Could not read image: {path}")
+
+    print(f"Searching for Waldo in {path} ...", flush=True)
+    H, W = scene.shape[:2]
+    small, factor = downscale(scene)
+
+    detections = {}
+    for method, module in DETECTORS:
+        det = module.detect(small)
+        if det is not None:
+            mapped = map_box(det.box, factor, (W, H))
+            det = Detection(method, mapped, det.score)
+            print(f"{method}: box={mapped} score={det.score:.3f}")
+        else:
+            print(f"{method}: no detection")
+        detections[method] = det
+
+    composite = render_result(scene, detections)
+    if output is not None:
+        output = Path(output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        if not cv2.imwrite(str(output), composite):
+            raise OSError(f"Could not write output image: {output}")
+        print(f"Saved result to {output}")
+    else:
+        cv2.imshow("Where's Waldo - detector picks", composite)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
+
+    return detections
+
+
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Find Waldo in a resources/ image.")
+    parser.add_argument("name", help="Image filename found under resources/ (e.g. Waldo_4.png)")
+    parser.add_argument("--output", type=Path, help="Save the result image instead of showing a window")
+    args = parser.parse_args()
+    run(args.name, output=args.output)
+
+
+if __name__ == "__main__":
+    main()
 
